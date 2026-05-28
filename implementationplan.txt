@@ -1,0 +1,102 @@
+# Implementation Plan - Self-Learning Snake Game (DQN)
+
+This project implements a complete, self-learning Snake Game using Deep Q-Learning (DQN) in Python, PyTorch, and Pygame. The snake will learn to navigate the board, eat food, and avoid self/wall collisions through reinforcement learning.
+
+## User Review Required
+
+> [!IMPORTANT]
+> The game requires Pygame for visualization and PyTorch for the Deep Q Network. On some headless systems or terminal environments, running Pygame might raise `pygame.error: no available video device`. Since this is local on your Windows machine, it will display the gameplay window as requested.
+
+We will provide a clean Dark-Themed GUI with additional user controls (e.g., custom FPS, speed control, pause/resume, and model saving/loading).
+
+## Proposed Architecture
+
+We will implement the following modules directly within the workspace folder:
+
+```
+c:\Users\DELL\Desktop\snack\
+├── requirements.txt      <- Dependencies list
+├── model.py              <- PyTorch Neural Network and QTrainer
+├── agent.py              <- RL DQN Agent, Memory, Actions, States
+├── game.py               <- Pygame Snake game logic, UI, Controls
+├── helper.py             <- Real-time plotting using Matplotlib
+├── train.py              <- Main entry point for training and evaluation
+└── model/
+    └── model.pth         <- Saved model weight checkpoints
+```
+
+### Component Details
+
+---
+
+### 1. Game Environment (`game.py`)
+- **Grid-based Movement**: Size 20x20 blocks (each 20px, total screen size 640x480 or similar).
+- **Directions**: Up, Down, Left, Right.
+- **States & Actions**: Takes action `[1, 0, 0]` (straight), `[0, 1, 0]` (right turn), `[0, 0, 1]` (left turn).
+- **Pygame Loop**:
+  - Render dark-themed UI (sleek background, neon green snake, glowing red food).
+  - Displays: Current Game, Current Score, High Score.
+  - Interactive Speed Adjustment (via keyboard: Speed up with `Up Arrow`, Slow down with `Down Arrow`, Pause with `Space`).
+- **Reward / Game Interface**:
+  - `play_step(action)` method which returns `(reward, game_over, score)`.
+
+---
+
+### 2. State Representation & Actions (`agent.py`)
+- **11-Feature State**:
+  - Danger (Straight, Left, Right) relative to current heading.
+  - Direction (Left, Right, Up, Down) (one-hot encoded).
+  - Food Position relative to head (Left, Right, Up, Down).
+- **DQN Agent**:
+  - Replay Memory: Queue (max size 100,000) storing `(state, action, reward, next_state, done)`.
+  - Epsilon-Greedy Exploration: Epsilon starts at 80 (or custom parameter) and decays to 0.
+  - Short-Term Memory: Train on each individual step.
+  - Long-Term Memory (Replay Memory): Sample mini-batch of size 1000 and train periodically.
+
+---
+
+### 3. Neural Network & Trainer (`model.py`)
+- **DQN Architecture**:
+  - Input Layer: 11 inputs
+  - Hidden Layer: 256 units (ReLU activation)
+  - Output Layer: 3 outputs (Q-values for Straight, Right, Left)
+- **Q-Trainer**:
+  - Calculates Loss using Mean Squared Error (MSE) between target Q and predicted Q.
+  - Target Q-value: $Q_{target} = R + \gamma \max(Q(S'))$ (if not terminal).
+  - Optimizer: Adam optimizer.
+
+---
+
+### 4. Training Loop (`train.py`)
+- Orchestrates training.
+- Instantiates the `Agent` and `SnakeGameAI`.
+- Runs consecutive games, feeds states to agent, takes action, steps game, updates memory, trains short/long term.
+- Tracks and saves the `model.pth` when a new high score is reached.
+- Real-time plotting trigger.
+
+---
+
+### 5. Live Plotting (`helper.py`)
+- Uses `matplotlib.pyplot` in interactive mode (`plt.ion()`) to show progress of scores and rolling mean score.
+
+---
+
+### 6. Configuration & Extra Features
+- We will add GPU support (`cuda` if available) inside the PyTorch code.
+- Custom FPS settings and key listeners for on-the-fly game speed adjustment.
+- Elegant modern UI with neon aesthetics.
+
+## Verification Plan
+
+### Automated Tests
+1. **Dependency Installation**: `pip install -r requirements.txt`
+2. **Execution Test**: `python train.py`
+3. **Model Saving**: Verify that a high score triggers automatic file creation inside `model/model.pth`.
+
+### Manual Verification
+- Observe Pygame window rendering and Snake learning behavior.
+- Ensure the plotting window shows up and updates dynamically with scores.
+- Test interactive keys:
+  - `Space` to pause/resume.
+  - `Up Arrow` to increase speed / FPS.
+  - `Down Arrow` to decrease speed / FPS.
